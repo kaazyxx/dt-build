@@ -772,6 +772,7 @@ extern char **environ;
 
 - (BOOL)isPPLBypassRequired
 {
+    if ([self isSPTM]) return NO;
     return [self isArm64e];
 }
 
