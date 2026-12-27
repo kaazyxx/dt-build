@@ -7,6 +7,8 @@
 
 #import "DOSceneDelegate.h"
 #import "DONavigationController.h"
+#import "DOEnvironmentManager.h"
+#import "DOPreferenceManager.h"
 
 @interface DOSceneDelegate ()
 
@@ -49,8 +51,24 @@
 
 
 - (void)sceneDidBecomeActive:(UIScene *)scene {
-    // Called when the scene has moved from an inactive state to an active state.
-    // Use this method to restart any tasks that were paused (or not yet started) when the scene was inactive.
+    static BOOL didAttemptAutoExploit = NO;
+    if (didAttemptAutoExploit) return;
+
+    BOOL autoExploit = [[DOPreferenceManager sharedManager] boolPreferenceValueForKey:@"autoExploitEnabled" fallback:NO];
+    if (!autoExploit) return;
+
+    BOOL isJailbroken = [[DOEnvironmentManager sharedManager] isJailbroken] || [[DOEnvironmentManager sharedManager] isJailbrokenWithOtherJailbreak];
+    BOOL isSupported = [[DOEnvironmentManager sharedManager] isSupported];
+    if (isJailbroken || !isSupported) return;
+
+    didAttemptAutoExploit = YES;
+
+    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(1.5 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
+        UINavigationController *nav = (UINavigationController *)self.window.rootViewController;
+        if ([nav.topViewController respondsToSelector:@selector(triggerAutoJailbreak)]) {
+            [nav.topViewController performSelector:@selector(triggerAutoJailbreak)];
+        }
+    });
 }
 
 

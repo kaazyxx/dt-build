@@ -196,6 +196,12 @@
     [self.jailbreakBtn.button setTitle:[self jailbreakButtonTitle] forState:UIControlStateNormal];
 }
 
+- (void)triggerAutoJailbreak
+{
+    if (self.jailbreakBtn.didExpand) return;
+    [self.jailbreakBtn.button sendActionsForControlEvents:UIControlEventPrimaryActionTriggered];
+}
+
 - (void)startJailbreak
 {
     DOJailbreaker *jailbreaker = [[DOJailbreaker alloc] init];

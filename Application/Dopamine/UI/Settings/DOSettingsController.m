@@ -244,6 +244,12 @@
                 [specifiers addObject:verboseLogSpecifier];
             }
             
+            PSSpecifier *autoExploitSpecifier = [PSSpecifier preferenceSpecifierNamed:@"Auto Jailbreak on Launch" target:self set:defSetter get:defGetter detail:nil cell:PSSwitchCell edit:nil];
+            [autoExploitSpecifier setProperty:@YES forKey:@"enabled"];
+            [autoExploitSpecifier setProperty:@"autoExploitEnabled" forKey:@"key"];
+            [autoExploitSpecifier setProperty:@NO forKey:@"default"];
+            [specifiers addObject:autoExploitSpecifier];
+
             PSSpecifier *idownloadSpecifier = [PSSpecifier preferenceSpecifierNamed:DOLocalizedString(@"Settings_iDownload") target:self set:@selector(setIDownloadEnabled:specifier:) get:@selector(readIDownloadEnabled:) detail:nil cell:PSSwitchCell edit:nil];
             [idownloadSpecifier setProperty:@YES forKey:@"enabled"];
             [idownloadSpecifier setProperty:@"idownloadEnabled" forKey:@"key"];
