@@ -47,7 +47,15 @@ jobs:
           brew install make
           echo "PATH=$(brew --prefix make)/libexec/gnubin:$PATH" >> $GITHUB_ENV
 
+      - name: Cache THEOS
+        id: cache-theos
+        uses: actions/cache@v4
+        with:
+          path: ${{ github.workspace }}/theos
+          key: theos-${{ runner.os }}-v2
+
       - name: Install THEOS
+        if: steps.cache-theos.outputs.cache-hit != 'true'
         run: |
           set -x
           export BASEDIR="$(pwd)"
@@ -62,7 +70,15 @@ jobs:
           rm $THEOS/sdks/iPhoneOS16.5.sdk.tar
           cd $BASEDIR
 
+      - name: Cache trustcache
+        id: cache-trustcache
+        uses: actions/cache@v4
+        with:
+          path: trustcache/trustcache
+          key: trustcache-${{ runner.os }}-v1
+
       - name: Build and Install trustcache
+        if: steps.cache-trustcache.outputs.cache-hit != 'true'
         run: |
           set -x
           git clone https://github.com/CRKatri/trustcache
@@ -70,7 +86,10 @@ jobs:
           export CFLAGS="$CFLAGS -I$(brew --prefix openssl)/include -arch arm64"
           export LDFLAGS="$LDFLAGS -L$(brew --prefix openssl)/lib -arch arm64"
           gmake -j$(sysctl -n hw.logicalcpu) OPENSSL=1
-          sudo cp trustcache /opt/procursus/bin/
+
+      - name: Install trustcache binary
+        run: |
+          sudo cp trustcache/trustcache /opt/procursus/bin/
 
       - name: Set Environment Variables
         run: |
