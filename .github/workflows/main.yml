@@ -42,9 +42,9 @@ jobs:
         with:
           packages: ldid findutils sed coreutils make
 
-      - name: Install better GNU Make
+      - name: Install brew deps
         run: |
-          brew install make
+          brew install make libarchive
           echo "PATH=$(brew --prefix make)/libexec/gnubin:$PATH" >> $GITHUB_ENV
 
       - name: Cache THEOS
@@ -101,11 +101,15 @@ jobs:
           echo "ctimestamp=${TS}" >> $GITHUB_ENV
           echo "shorthash=${SHASH}" >> $GITHUB_ENV
 
-      - name: Install libarchive
-        run: |
-          brew install libarchive
+      - name: Cache Bootstraps
+        id: cache-bootstraps
+        uses: actions/cache@v4
+        with:
+          path: Application/Dopamine/Resources/*.tar.zst
+          key: bootstraps-v1
 
       - name: Download Bootstraps
+        if: steps.cache-bootstraps.outputs.cache-hit != 'true'
         run: |
             set -x
             cd Application/Dopamine/Resources
