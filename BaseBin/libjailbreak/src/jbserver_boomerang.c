@@ -21,7 +21,7 @@ int boomerang_get_physrw(audit_token_t *clientToken, bool singlePTE, uint64_t *s
 {
 	// On SPTM arm64e, skip physrw_pte/physrw entirely: the phystokv+kread
 	// fallback in primitives.c provides physread/physwrite without PTE writes.
-	if (gSystemInfo.kernelSymbol.SPTMArgs && gSystemInfo.jailbreakInfo.isArm64e) {
+	if (gSystemInfo.kernelSymbol.SPTMArgs && host_is_arm64e()) {
 		return 0;
 	}
 
