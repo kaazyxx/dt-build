@@ -19,6 +19,12 @@ static bool boomerang_domain_allowed(audit_token_t clientToken)
 
 int boomerang_get_physrw(audit_token_t *clientToken, bool singlePTE, uint64_t *singlePTEAsidPtr)
 {
+	// On SPTM arm64e, skip physrw_pte/physrw entirely: the phystokv+kread
+	// fallback in primitives.c provides physread/physwrite without PTE writes.
+	if (gSystemInfo.kernelSymbol.SPTMArgs && gSystemInfo.jailbreakInfo.isArm64e) {
+		return 0;
+	}
+
 	int r = -1;
 	pid_t pid = audit_token_to_pid(*clientToken);
 

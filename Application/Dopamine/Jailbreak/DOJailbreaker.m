@@ -229,6 +229,14 @@ typedef NS_ENUM(NSInteger, JBErrorCode) {
 
 - (NSError *)buildPhysRWPrimitive
 {
+    // On SPTM devices without kcall (arm64e A14), physrw_pte writes directly
+    // into page table entries, which SPTM intercepts -> kernel panic.
+    // Skip physrw_pte entirely: phystokv+kread/kwrite fallback in primitives.c
+    // provides physread/physwrite without modifying any PTEs.
+    if ([DOEnvironmentManager sharedManager].isSPTM && [DOEnvironmentManager sharedManager].isArm64e) {
+        return nil;
+    }
+
     int r = -1;
     if (device_supports_physrw_pte()) {
         r = libjailbreak_physrw_pte_init(false, 0);
