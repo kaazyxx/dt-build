@@ -1,0 +1,64 @@
+workflows:
+  dopamine-build:
+    name: Dopamine Build
+    max_build_duration: 30
+    instance_type: mac_mini_m2
+    environment:
+      xcode: latest
+    scripts:
+      - name: Checkout submodules
+        script: git submodule update --init --recursive
+
+      - name: Install Procursus
+        script: |
+          brew install zstd
+          curl -sL https://apt.procurs.us/bootstrap_darwin-arm64.tar.zst -o bootstrap.tar.zst
+          zstd -d bootstrap.tar.zst -o bootstrap.tar
+          sudo tar -xf bootstrap.tar -C /
+          export PATH="/opt/procursus/bin:/opt/procursus/sbin:$PATH"
+          sudo /opt/procursus/bin/apt-get update || true
+          sudo /opt/procursus/bin/apt-get install -y ldid findutils sed coreutils make || true
+          # Fallback: install ldid via brew if procursus fails
+          which ldid || brew install ldid
+
+      - name: Install brew deps
+        script: |
+          brew install make libarchive
+          echo "PATH=$(brew --prefix make)/libexec/gnubin:$PATH" >> $CM_ENV
+
+      - name: Install THEOS
+        script: |
+          export BASEDIR="$(pwd)"
+          export THEOS="${BASEDIR}/theos"
+          mkdir -p $THEOS
+          curl -fsSL https://raw.githubusercontent.com/theos/theos/master/bin/install-theos >> install-theos.sh
+          gsed -E "/^\s*get_theos\s*$/,+1 s/^(\s*)(get_sdks)\s*$/\1mkdir -p \${THEOS}\/sdks\n\1touch \${THEOS}\/sdks\/sdk\n\1\2/g" -i install-theos.sh
+          bash install-theos.sh
+          curl -L https://github.com/theos/sdks/releases/latest/download/iPhoneOS16.5.sdk.tar.xz --output $THEOS/sdks/iPhoneOS16.5.sdk.tar.xz
+          gunzip $THEOS/sdks/iPhoneOS16.5.sdk.tar.xz
+          tar -xf $THEOS/sdks/iPhoneOS16.5.sdk.tar -C $THEOS/sdks
+          rm $THEOS/sdks/iPhoneOS16.5.sdk.tar
+
+      - name: Build trustcache
+        script: |
+          git clone https://github.com/CRKatri/trustcache
+          cd trustcache
+          export CFLAGS="$CFLAGS -I$(brew --prefix openssl)/include -arch arm64"
+          export LDFLAGS="$LDFLAGS -L$(brew --prefix openssl)/lib -arch arm64"
+          gmake -j$(sysctl -n hw.logicalcpu) OPENSSL=1
+          sudo cp trustcache /opt/procursus/bin/
+
+      - name: Download Bootstraps
+        script: |
+          cd Application/Dopamine/Resources
+          ./download_bootstraps.sh
+
+      - name: Build
+        script: |
+          export BASEDIR="$(pwd)"
+          export THEOS="${BASEDIR}/theos"
+          export PATH="/opt/procursus/bin:/opt/procursus/sbin:$(brew --prefix make)/libexec/gnubin:$PATH"
+          gmake -j$(sysctl -n hw.logicalcpu) NIGHTLY=1
+
+    artifacts:
+      - Application/Dopamine.ipa
